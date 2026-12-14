@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kalkulator AMB Score</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#667085;--bd:#e3e6eb;--ac:#ee4d2d;--ok:#12a150;--warn:#d97706;--bad:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--card:#1d2127;--tx:#eceff3;--mut:#98a2b3;--bd:#2d333b;--ok:#34d27b;--warn:#f5a524;--bad:#f87171}}
+:root[data-theme="dark"]{--bg:#14171b;--card:#1d2127;--tx:#eceff3;--mut:#98a2b3;--bd:#2d333b;--ok:#34d27b;--warn:#f5a524;--bad:#f87171}
+*{box-sizing:border-box}
+html{color-scheme:light dark}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px}
+p.sub{color:var(--mut);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.card h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+input:focus{outline:2px solid var(--ac);outline-offset:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{text-align:center;padding:10px 0 14px}
+.big .n{font-size:52px;font-weight:700;line-height:1.1}
+.big .g{display:inline-block;margin-top:6px;padding:3px 14px;border-radius:99px;font-weight:700;border:1px solid var(--bd)}
+.big .rk{color:var(--mut);font-size:13px;margin-top:6px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;font-size:12px}
+tfoot td{font-weight:700;border-bottom:0}
+.flags{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.f{padding:4px 10px;border-radius:8px;font-size:13px;border:1px solid var(--bd)}
+.f.ok{color:var(--ok)}.f.bad{color:var(--bad)}
+details{margin-top:16px}
+summary{cursor:pointer;color:var(--mut);font-size:14px}
+.note{color:var(--mut);font-size:12.5px;margin-top:10px}
+.btn{margin-top:14px;width:100%;padding:11px;border:0;border-radius:10px;background:var(--ac);color:#fff;font:inherit;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+</style>
+</head>
+<body>
+<main>
+<h1>Kalkulator AMB Score</h1>
+<p class="sub">Isi data biweek, hasil langsung terhitung. Rumus diturunkan dari data biweek 202623.</p>
+
+<div class="grid">
+  <section class="card">
+    <h2>Input</h2>
+    <div class="row">
+      <div><label for="hrs">Worked hours</label><input id="hrs" type="number" step="any" value="61"></div>
+      <div><label for="hpd">Jam per hari</label><input id="hpd" type="number" step="any" value="7.5"></div>
+    </div>
+    <div class="row">
+      <div><label for="hdl">Total handling</label><input id="hdl" type="number" step="any" value="921"></div>
+      <div><label for="slv">Total solved</label><input id="slv" type="number" step="any" value="235"></div>
+    </div>
+    <div class="row">
+      <div><label for="good">Total good (CSAT)</label><input id="good" type="number" step="any" value="30"></div>
+      <div><label for="bad">Total bad (CSAT)</label><input id="bad" type="number" step="any" value="1"></div>
+    </div>
+    <label for="qa">Nilai QA (0–100)</label><input id="qa" type="number" step="any" value="93.33">
+    <button class="btn" id="def" type="button">DEFAULT</button>
+    <div class="note">Ranking dibandingkan dengan 58 agen di biweek 202623 (posisi Anda disisipkan di antara mereka, jadi totalnya 59). Ini hanya perkiraan, ranking asli bergantung pada skor agen lain di periode yang sama.</div>
+    <div class="note">DEFAULT mengembalikan target, bobot, dan batas grade ke standar, lalu mengisi input yang pas mencapai poin maksimal per komponen: Handling 15, Solved 15, CSAT 50, QA 20.</div>
+    <div class="note">Worked days = worked hours ÷ jam per hari (mis. 61 ÷ 7,5 = 8,13 hari).</div>
+  </section>
+
+  <section class="card">
+    <h2>Hasil</h2>
+    <div class="big"><div class="n" id="amb">–</div><div class="g" id="grade">–</div><div class="rk" id="gnote"></div><div class="rk" id="rank" style="font-weight:600;color:var(--tx)"></div></div>
+    <div class="wrap"><table>
+      <thead><tr><th>Komponen</th><th>Nilai</th><th>Score</th><th>Bobot</th><th>Poin</th></tr></thead>
+      <tbody id="tb"></tbody>
+      <tfoot><tr><td>Total</td><td></td><td></td><td id="wt"></td><td id="pt"></td></tr></tfoot>
+    </table></div>
+    <div class="flags" id="flags"></div>
+  </section>
+</div>
+
+<details class="card">
+  <summary>Pengaturan target, bobot &amp; batas grade</summary>
+  <div class="row">
+    <div><label>Target handling/hari</label><input id="th" type="number" step="any" value="112"></div>
+    <div><label>Target solved/hari</label><input id="ts" type="number" step="any" value="27"></div>
+    <div><label>Target CSAT (%)</label><input id="tc" type="number" step="any" value="74"></div>
+    <div><label>Target QA</label><input id="tq" type="number" step="any" value="95"></div>
+    <div><label>Bobot handling (%)</label><input id="wh" type="number" step="any" value="15"></div>
+    <div><label>Bobot solved (%)</label><input id="ws" type="number" step="any" value="15"></div>
+    <div><label>Bobot CSAT (%)</label><input id="wc" type="number" step="any" value="50"></div>
+    <div><label>Bobot QA (%)</label><input id="wq" type="number" step="any" value="20"></div>
+    <div><label>Batas grade A (≥)</label><input id="ga" type="number" step="any" value="1.125"></div>
+    <div><label>Batas grade B (≥)</label><input id="gb" type="number" step="any" value="1.0"></div>
+    <div><label>Batas grade C (≥)</label><input id="gc" type="number" step="any" value="0.93"></div>
+  </div>
+  <div class="note">Rumus: AMB = Σ (nilai ÷ target × bobot). CSAT = good ÷ (good + bad). Batas grade A/B/C adalah perkiraan dari data (A mulai ±1,12–1,13; B ≥ 1,00; C ≥ ±0,93) dan bisa disesuaikan. Flag CSAT aktif jika CSAT &lt; target, flag QA aktif jika QA &lt; target.</div>
+</details>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const n=id=>parseFloat($(id).value)||0;
+const pct=(x,d=2)=>(x*100).toFixed(d).replace('.',',')+'%';
+const num=(x,d=2)=>x.toFixed(d).replace('.',',');
+const REF=[1.16254768,1.151124308,1.148095379,1.134490015,1.131116564,1.126206011,1.120508779,1.106214121,1.104022996,1.103721887,1.103160409,1.10313234,1.100805354,1.092534843,1.089766872,1.089689275,1.085430773,1.083060059,1.080880686,1.079611267,1.079517393,1.078954283,1.069593204,1.067334336,1.065422733,1.065168808,1.06302272,1.062575545,1.050331247,1.047893896,1.046877911,1.045122606,1.04257336,1.042146346,1.040023712,1.039697918,1.032206296,1.022632875,1.021718817,1.015899732,1.009953821,1.006779147,1.005268203,1.0027061,1.000713307,0.9921294654,0.9906191411,0.9832677783,0.9784265576,0.9711647169,0.969401457,0.9667069119,0.9536430605,0.9518824717,0.9398652673,0.9232363526,0.9193389558,0.8959369243];
+function calc(){
+  const days=n('hpd')>0?n('hrs')/n('hpd'):0;
+  const hAvg=days>0?n('hdl')/days:0, sAvg=days>0?n('slv')/days:0;
+  const tot=n('good')+n('bad');
+  const csat=tot>0?n('good')/tot:0;
+  const comps=[
+    ['Handling/hari',num(hAvg),hAvg/(n('th')||1),n('wh')/100],
+    ['Solved/hari',num(sAvg),sAvg/(n('ts')||1),n('ws')/100],
+    ['CSAT',pct(csat),csat*100/(n('tc')||1),n('wc')/100],
+    ['QA',num(n('qa')),n('qa')/(n('tq')||1),n('wq')/100]
+  ];
+  let amb=0,w=0;
+  $('tb').innerHTML=comps.map(c=>{const p=c[2]*c[3];amb+=p;w+=c[3];
+    return `<tr><td>${c[0]}</td><td>${c[1]}</td><td>${pct(c[2])}</td><td>${pct(c[3],0)}</td><td>${pct(p)}</td></tr>`}).join('');
+  $('wt').textContent=pct(w,0);$('pt').textContent=pct(amb);
+  $('amb').textContent=num(amb,4);
+  const g=amb>=n('ga')?'A':amb>=n('gb')?'B':amb>=n('gc')?'C':'D';
+  const gc={A:'var(--ok)',B:'var(--ac)',C:'var(--warn)',D:'var(--bad)'}[g];
+  const el=$('grade');el.textContent='Grade '+g;el.style.color=gc;el.style.borderColor=gc;
+  let gn='';
+  if(g==='A')gn='Di atas batas A';
+  else{const nx=g==='B'?n('ga'):g==='C'?n('gb'):n('gc');gn='Butuh +'+num(nx-amb,4)+' lagi untuk naik grade';}
+  $('gnote').textContent=gn;
+  const r=REF.filter(x=>x>amb).length+1;
+  $('rank').textContent='Perkiraan ranking: #'+r+' dari '+(REF.length+1)+' (top '+Math.round(r/(REF.length+1)*100)+'%)';
+  const fc=csat*100<n('tc'),fq=n('qa')<n('tq');
+  $('flags').innerHTML=
+    `<span class="f ${fc?'bad':'ok'}">Flag CSAT: ${tot===0?'–':fc?'Ya':'Tidak'}</span>`+
+    `<span class="f ${fq?'bad':'ok'}">Flag QA: ${fq?'Ya':'Tidak'}</span>`+
+    `<span class="f">Worked days: ${num(days)}</span>`;
+}
+function setDefault(){
+  const v={th:112,ts:27,tc:74,tq:95,wh:15,ws:15,wc:50,wq:20,ga:1.125,gb:1.0,gc:0.93,
+    hpd:7.5,hrs:75,hdl:1120,slv:270,good:74,bad:26,qa:95};
+  for(const k in v)$(k).value=v[k];
+  calc();
+}
+$('def').addEventListener('click',setDefault);
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));
+calc();
+</script>
+</body>
+</html>
