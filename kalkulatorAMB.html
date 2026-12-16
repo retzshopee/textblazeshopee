@@ -38,6 +38,19 @@ tfoot td{font-weight:700;border-bottom:0}
 details{margin-top:16px}
 summary{cursor:pointer;color:var(--mut);font-size:14px}
 .note{color:var(--mut);font-size:12.5px;margin-top:10px}
+h3{font-size:14px;margin:18px 0 8px}
+.msg{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:12px;background:rgba(238,77,45,.10);border:1px solid rgba(238,77,45,.35);line-height:1.55}
+.msg .ic{font-size:28px;line-height:1}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:720px){.g2{grid-template-columns:1fr}}
+.pb{margin-bottom:12px}.pl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.bar{height:10px;border-radius:99px;background:var(--bd);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--warn);transition:width .4s}
+.bar i.ok{background:var(--ok)}
+.fk{color:var(--bad);font-size:12px}
+.up{color:var(--ok)}.dn{color:var(--bad)}
+.chip{padding:4px 10px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid var(--ok);color:var(--ok)}
+#goals{margin:0;padding-left:20px}#goals li{margin-bottom:6px}
 .sim{max-height:480px;overflow:auto;position:relative;border:1px solid var(--bd);border-radius:10px}
 .sim thead th{position:sticky;top:0;background:var(--card);z-index:1}
 .sim tr.me td{background:rgba(238,77,45,.16);font-weight:700;color:var(--ac)}
@@ -86,6 +99,19 @@ summary{cursor:pointer;color:var(--mut);font-size:14px}
   </section>
 </div>
 
+<canvas id="cf" style="position:fixed;inset:0;pointer-events:none;z-index:50"></canvas>
+<section class="card" style="margin-top:16px" id="ins">
+  <h2>Semangat &amp; Target</h2>
+  <div class="msg"><span class="ic" id="mic">💪</span><div id="msg"></div></div>
+  <div class="flags" id="badges"></div>
+  <div class="g2">
+    <div><h3>Progress per komponen</h3><div id="bars"></div></div>
+    <div><h3>Dibanding rata-rata 58 agen</h3><div class="wrap"><table id="cmp"></table></div><div class="note">Selisih dalam poin persen.</div></div>
+  </div>
+  <h3>Target naik peringkat</h3><ul id="goals"></ul>
+  <h3>Kalau kamu menambah...</h3><div class="wrap"><table id="whatif"></table></div>
+  <div class="note">Semua angka di sini simulasi dari data biweek 202623. Ranking asli bergantung pada skor seluruh agen di periode yang sama.</div>
+</section>
 <section class="card" style="margin-top:16px">
   <h2>Simulasi Ranking</h2>
   <button class="btn sm" id="goMe" type="button">Lihat posisi saya</button>
@@ -134,6 +160,72 @@ function goMe(){
   const box=$('simbox'),row=document.querySelector('#simtb tr.me');
   if(row)box.scrollTop=row.offsetTop-box.clientHeight/2+row.offsetHeight/2;
 }
+const rk=a=>REF.filter(x=>x>a+1e-12).length+1;
+const sgn=(x,d=4)=>(x>=0?'+':'−')+num(Math.abs(x),d);
+function cur(){return{days:n('hpd')>0?n('hrs')/n('hpd'):0,hdl:n('hdl'),slv:n('slv'),good:n('good'),bad:n('bad'),qa:n('qa')}}
+function ambOf(o){const d=o.days,t=o.good+o.bad;
+  return (d>0?o.hdl/d/(n('th')||1):0)*n('wh')/100+(d>0?o.slv/d/(n('ts')||1):0)*n('ws')/100+(t>0?o.good/t*100/(n('tc')||1):0)*n('wc')/100+o.qa/(n('tq')||1)*n('wq')/100}
+function avgs(){const m=i=>DATA.reduce((a,d)=>a+d[i],0)/DATA.length;
+  return [m(2)/(n('th')||1)*n('wh')/100,m(3)/(n('ts')||1)*n('ws')/100,m(4)/(n('tc')||1)*n('wc')/100,m(5)/(n('tq')||1)*n('wq')/100]}
+function burst(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('cf'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+  const cs=['#ee4d2d','#f5a524','#12a150','#3b82f6','#e11d8d'];
+  const P=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:Math.random()*-12-2,s:4+Math.random()*5,c:cs[Math.random()*5|0],r:Math.random()*6}));
+  let f=0;(function step(){x.clearRect(0,0,cv.width,cv.height);
+    P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});
+    if(++f<150)requestAnimationFrame(step);else x.clearRect(0,0,cv.width,cv.height)})();
+}
+let prevTop=null,prevAll=null;
+function insights(amb,comps,r){
+  const o=cur(),tot=o.good+o.bad,csat=tot>0?o.good/tot*100:0,N=DATA.length+1;
+  const nm=['Handling','Solved','CSAT','QA'],av=avgs(),avgAmb=REF.reduce((a,b)=>a+b,0)/REF.length;
+  const top=r<=6,allOk=comps.every(c=>c[2]>=0.9999);
+  let worst=-1,wl=0.0005;
+  comps.forEach((c,i)=>{const l=(1-c[2])*c[3];if(l>wl){wl=l;worst=i}});
+  // 3. progress bars
+  $('bars').innerHTML=comps.map((c,i)=>{const p=c[2]*c[3],ok=c[2]>=0.9999,w=Math.min(c[2],1)*100;
+    return `<div class='pb'><div class='pl'><span>${nm[i]}${i===worst?" <b class='fk'>fokus di sini dulu</b>":''}</span><span>${pct(p)} / ${pct(c[3],0)} ${ok?'✓':''}</span></div><div class='bar'><i class='${ok?'ok':''}' style='width:${w}%'></i></div></div>`}).join('')
+    +(worst<0?"<div class='note'>Semua komponen sudah mencapai target. Mantap!</div>":'');
+  // 4. comparison
+  $('cmp').innerHTML='<thead><tr><th>Komponen</th><th>Kamu</th><th>Rata-rata</th><th>Selisih</th></tr></thead><tbody>'+
+    comps.map((c,i)=>{const p=c[2]*c[3],d=p-av[i];return `<tr><td>${nm[i]}</td><td>${pct(p)}</td><td>${pct(av[i])}</td><td class='${d>=0?'up':'dn'}'>${d>=0?'▲':'▼'} ${num(Math.abs(d)*100)}</td></tr>`}).join('')+
+    `<tr><td><b>AMB</b></td><td><b>${num(amb,4)}</b></td><td>${num(avgAmb,4)}</td><td class='${amb>=avgAmb?'up':'dn'}'>${amb>=avgAmb?'▲':'▼'} ${num(Math.abs(amb-avgAmb),4)}</td></tr></tbody>`;
+  // 1. goals
+  const G=[];
+  const need=t=>{let k=0;while(k<500&&ambOf({...o,good:o.good+k})<=t)k++;return k<500?k:null};
+  if(r>1){const t=DATA[r-2][0],k=need(t);G.push(`Kurang <b>${num(t-amb,4)}</b> AMB untuk menyalip ${NAMES[r-2]} (#${r-1}).`+(k?` Setara tambah <b>${k} good CSAT</b> tanpa bad baru.`:''))}
+  else G.push(`Kamu di <b>puncak</b> simulasi, unggul ${num(amb-DATA[0][0],4)} AMB dari ${NAMES[0]}.`);
+  if(r>6){const t=DATA[5][0],k=need(t);G.push(`Jarak ke <b>Top 6 (Grade A)</b>: ${num(t-amb,4)} AMB, melewati ${NAMES[5]}.`+(k?` Setara tambah <b>${k} good CSAT</b>.`:''))}
+  if(r>45)G.push(`Jarak ke <b>Grade B</b>: ${num(DATA[44][0]-amb,4)} AMB, melewati ${NAMES[44]}.`);
+  $('goals').innerHTML=G.map(x=>'<li>'+x+'</li>').join('');
+  // 2. what-if
+  const S=[['+1 good CSAT',{good:o.good+1}],['+5 good CSAT',{good:o.good+5}],['+10 good CSAT',{good:o.good+10}]];
+  if(o.qa<n('tq'))S.push(['QA naik ke '+num(n('tq'),0),{qa:n('tq')}]);
+  if(o.qa<100)S.push(['QA naik ke 100',{qa:100}]);
+  S.push(['+1 solved/hari',{slv:o.slv+o.days}],['+1 handling/hari',{hdl:o.hdl+o.days}]);
+  $('whatif').innerHTML='<thead><tr><th>Skenario</th><th>AMB baru</th><th>Tambahan</th><th>Ranking</th></tr></thead><tbody>'+
+    S.map(s=>{const nb=ambOf({...o,...s[1]}),nr=rk(nb);return `<tr><td>${s[0]}</td><td>${num(nb,4)}</td><td class='up'>${sgn(nb-amb)}</td><td>#${nr}${nr<r?` <span class='up'>▲${r-nr}</span>`:''}</td></tr>`}).join('')+'</tbody>';
+  // 5. message
+  const kT=(tot>0&&csat<n('tc'))?Math.ceil((n('tc')/100*tot-o.good)/(1-n('tc')/100)):0;
+  let ic,m;
+  if(top){ic='🏆';m=`Luar biasa! Dengan angka ini kamu masuk <b>Top 6 (Grade A)</b>, peringkat #${r} dari ${N}. Pertahankan CSAT dan QA-nya.`}
+  else if(amb>=avgAmb){ic='💪';m=`Bagus! AMB kamu di atas rata-rata (${num(avgAmb,4)}). Tinggal ${num(DATA[5][0]-amb,4)} lagi menuju Top 6.`}
+  else if(r<56){ic='🚀';m=`Kamu masih punya ruang untuk naik. ${worst>=0?`<b>${nm[worst]}</b> adalah komponen yang paling menahan poinmu, mulai dari situ.`:'Semua target sudah tercapai, tinggal tambah di atas target.'}`}
+  else{ic='🌱';m=`Posisi ini bukan penilaian akhir, setiap biweek adalah kesempatan baru. Mulai dari satu langkah kecil dulu${worst>=0?`: fokus ke <b>${nm[worst]}</b>`:''}.`}
+  if(tot===0)m+=' Isi data CSAT supaya simulasi lengkap.';
+  else if(kT>0)m+=` CSAT ${num(csat)}% masih di bawah target ${num(n('tc'),0)}%, butuh <b>${kT} good lagi</b> (tanpa bad baru) untuk sampai target. Bobot CSAT besar, jadi ini pengungkit terbesarmu.`;
+  if(o.qa<n('tq'))m+=` QA ${num(o.qa)} menuju target ${num(n('tq'),0)}.`;
+  $('mic').textContent=ic;$('msg').innerHTML=m;
+  // 6. badges + confetti
+  const B=[];
+  if(top)B.push('🏆 Top 6');if(allOk)B.push('⭐ Semua target tercapai');
+  if(tot>0&&csat>=n('tc'))B.push('👍 CSAT ≥ target');if(o.qa>=n('tq'))B.push('✅ QA ≥ target');
+  if(comps[0][2]>=0.9999&&comps[1][2]>=0.9999)B.push('⚡ Handling & Solved penuh');if(amb>=avgAmb)B.push('📈 Di atas rata-rata');
+  $('badges').innerHTML=B.map(b=>`<span class='chip'>${b}</span>`).join('');
+  if(prevTop!==null&&((top&&!prevTop)||(allOk&&!prevAll)))burst();
+  prevTop=top;prevAll=allOk;
+}
 function calc(){
   const days=n('hpd')>0?n('hrs')/n('hpd'):0;
   const hAvg=days>0?n('hdl')/days:0, sAvg=days>0?n('slv')/days:0;
@@ -160,6 +252,7 @@ function calc(){
   const r=REF.filter(x=>x>amb).length+1;
   $('rank').textContent='Perkiraan ranking: #'+r+' dari '+(REF.length+1)+' (top '+Math.round(r/(REF.length+1)*100)+'%)';
   renderSim(amb,hAvg,sAvg,csat*100,n('qa'),g,r);
+  insights(amb,comps,r);
   const fc=csat*100<n('tc'),fq=n('qa')<n('tq');
   $('flags').innerHTML=
     `<span class="f ${fc?'bad':'ok'}">Flag CSAT: ${tot===0?'–':fc?'Ya':'Tidak'}</span>`+
