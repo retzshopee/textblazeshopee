@@ -38,6 +38,11 @@ tfoot td{font-weight:700;border-bottom:0}
 details{margin-top:16px}
 summary{cursor:pointer;color:var(--mut);font-size:14px}
 .note{color:var(--mut);font-size:12.5px;margin-top:10px}
+.sim{max-height:480px;overflow:auto;position:relative;border:1px solid var(--bd);border-radius:10px}
+.sim thead th{position:sticky;top:0;background:var(--card);z-index:1}
+.sim tr.me td{background:rgba(238,77,45,.16);font-weight:700;color:var(--ac)}
+.sim td.gA{color:var(--ok)}.sim td.gC{color:var(--warn)}.sim td.gD{color:var(--bad)}
+.btn.sm{width:auto;margin:0 0 10px;padding:8px 14px;font-size:13px}
 .btn{margin-top:14px;width:100%;padding:11px;border:0;border-radius:10px;background:var(--ac);color:#fff;font:inherit;font-weight:700;letter-spacing:.04em;cursor:pointer}
 .btn:hover{filter:brightness(1.08)}
 </style>
@@ -81,6 +86,16 @@ summary{cursor:pointer;color:var(--mut);font-size:14px}
   </section>
 </div>
 
+<section class="card" style="margin-top:16px">
+  <h2>Simulasi Ranking</h2>
+  <button class="btn sm" id="goMe" type="button">Lihat posisi saya</button>
+  <div class="sim" id="simbox"><table>
+    <thead><tr><th>#</th><th>Nama</th><th>AMB</th><th>Grade</th><th>Handling</th><th>Solved</th><th>CSAT</th><th>QA</th></tr></thead>
+    <tbody id="simtb"></tbody>
+  </table></div>
+  <div class="note">Posisi kamu (baris oranye) disisipkan di antara 58 agen biweek 202623. Handling dan Solved adalah rata-rata per hari. Nomor urut lain bergeser satu jika kamu masuk di atasnya.</div>
+</section>
+
 <details class="card">
   <summary>Pengaturan target, bobot &amp; batas grade</summary>
   <div class="row">
@@ -106,6 +121,19 @@ const n=id=>parseFloat($(id).value)||0;
 const pct=(x,d=2)=>(x*100).toFixed(d).replace('.',',')+'%';
 const num=(x,d=2)=>x.toFixed(d).replace('.',',');
 const REF=[1.16254768,1.151124308,1.148095379,1.134490015,1.131116564,1.126206011,1.120508779,1.106214121,1.104022996,1.103721887,1.103160409,1.10313234,1.100805354,1.092534843,1.089766872,1.089689275,1.085430773,1.083060059,1.080880686,1.079611267,1.079517393,1.078954283,1.069593204,1.067334336,1.065422733,1.065168808,1.06302272,1.062575545,1.050331247,1.047893896,1.046877911,1.045122606,1.04257336,1.042146346,1.040023712,1.039697918,1.032206296,1.022632875,1.021718817,1.015899732,1.009953821,1.006779147,1.005268203,1.0027061,1.000713307,0.9921294654,0.9906191411,0.9832677783,0.9784265576,0.9711647169,0.969401457,0.9667069119,0.9536430605,0.9518824717,0.9398652673,0.9232363526,0.9193389558,0.8959369243];
+const DATA=[[1.16254768,'A',113.24,28.89,96.77,93.33],[1.151124308,'A',116.47,31.88,91.67,94.38],[1.148095379,'A',124.18,31.71,90.74,91.43],[1.134490015,'A',118.82,27.11,90.91,100],[1.131116564,'A',112.01,31.68,88,100],[1.126206011,'A',110.79,32.36,86.96,100],[1.120508779,'B',118.6,28.98,89.29,93.75],[1.106214121,'B',116.3,24.6,93.33,87],[1.104022996,'B',112.5,32,85.19,95],[1.103721887,'B',115.66,30.89,83.87,100],[1.103160409,'B',111.83,31.25,84.44,99.38],[1.10313234,'B',113.55,31.29,83.87,100],[1.100805354,'B',112.71,28.29,88.89,91.25],[1.092534843,'B',112.39,26.2,87.5,97.5],[1.089766872,'B',111.88,28.63,86.36,93.75],[1.089689275,'B',112.93,42.86,75.61,90],[1.085430773,'B',114,30.7,87.88,80],[1.083060059,'B',111.72,29.9,85.71,89.38],[1.080880686,'B',111.59,30.8,86.05,85],[1.079611267,'B',113.26,27.72,86.11,91.25],[1.079517393,'B',113.33,29.17,83.33,96.25],[1.078954283,'B',112,34.13,80,94.44],[1.069593204,'B',110.57,26.57,85.71,92.5],[1.067334336,'B',110.71,30.24,80,100],[1.065422733,'B',110.88,31.75,80,95],[1.065168808,'B',112.6,33.16,81.58,85],[1.06302272,'B',111.9,32.62,79.31,93.13],[1.062575545,'B',114.51,26.31,83.33,95],[1.050331247,'B',111.14,34.58,75,96.25],[1.047893896,'B',112.72,26.41,81.82,93.75],[1.046877911,'B',112.5,38.35,70.73,97.5],[1.045122606,'B',111.89,22.01,85,94.38],[1.04257336,'B',113.04,28.26,82,85.56],[1.042146346,'B',113.25,26.79,80.56,93.75],[1.040023712,'B',112.98,26.25,78.79,100],[1.039697918,'B',112.02,27.12,80.56,92.5],[1.032206296,'B',110.4,23.38,85,85.56],[1.022632875,'B',112.79,28.09,76.47,94.44],[1.021718817,'B',113.14,34.5,71.79,91.88],[1.015899732,'B',114.71,19.63,85.19,84.38],[1.009953821,'B',113,28.25,74.07,95.56],[1.006779147,'B',114.9,22.6,80.65,86.67],[1.005268203,'B',112.79,21.53,82.76,83.33],[1.0027061,'B',114.75,28.39,73.33,93],[1.000713307,'B',114.46,23.37,82.14,77.22],[0.9921294654,'C',112.69,28.83,75,82.78],[0.9906191411,'C',122.68,16.07,80,93.33],[0.9832677783,'C',112.11,27.83,71.79,91.88],[0.9784265576,'C',111.62,26.58,72.09,92.22],[0.9711647169,'C',112.6,37.6,62.07,91.25],[0.969401457,'C',119.89,29.13,69.44,84.44],[0.9667069119,'C',111.61,28.13,66.67,100],[0.9536430605,'C',113.98,31.23,65.22,88.75],[0.9518824717,'C',112.86,22.98,69.23,97.5],[0.9398652673,'C',113.75,35.19,58.54,93.33],[0.9232363526,'D',114.47,25.46,67.74,81.11],[0.9193389558,'D',113.68,32.89,60,85],[0.8959369243,'D',111.55,34.01,59.38,74.29]];
+const NAMES=['Abdur Rofiq','Erian Iman','Stefanus Setiono','Reyhan Pratama','Muhamad Surahman','Moehammad Muzaki','Gita Prameswari','Siti Ngaropah','Sulaksono Damarjati','Nadilla Rahmitha','Muhammad Wibowo','Diah Wulandari','Anisa Pritama','Khansa Listyowati','Nur Putro','Mohamad Firdaus','Dimas Saputra','Farois Majid','Tulus Utomo','Yesica Setyawan','Sisaria Anugrah','Bagas Setiawan','Muhammad Laksono','Moch Septyan','Alif Saputra','Hasnita Rizqiah','Zefanya Setiawan','Adella Sari','Wisnu Adji','Farah Aryaresta','Lilin Ranny','Ria Aryanta','Amandito Kurniawan','Eka Septiyaningsih','Nurul Afisah','Febrianto Syah','Bimo Ansori','Rohmad Ardani','Isna Ariyanto','Bima Dianiswara','Ayu Lestari','Adhitya Putra','Isnaini Qoriah','Lusyana Putri','Fata Azmi','Mukti Prasojo','Fara Sari','Meirina Salwa','Dhina Faricha','Alifah Nugraha','Alfin Kausar','Fatwa Shaka','Salsa Bella','Sherli Mutiaraningtias','Desiana Rahayuningsih','Tiara Putri','Ratna Putri','Sulthan Naufal'];
+function renderSim(amb,h,s,c,q,g,r){
+  const box=$('simbox'),st=box.scrollTop;
+  const rows=DATA.map((d,i)=>({n:NAMES[i],amb:d[0],g:d[1],h:d[2],s:d[3],c:d[4],q:d[5],me:false}));
+  rows.splice(r-1,0,{n:'Kamu',amb,g,h,s,c,q,me:true});
+  $('simtb').innerHTML=rows.map((x,i)=>`<tr class="${x.me?'me':''}"><td>${i+1}${x.me?' ◀ kamu':''}</td><td>${x.n}</td><td>${num(x.amb,4)}</td><td class="g${x.g}">${x.g}</td><td>${num(x.h)}</td><td>${num(x.s)}</td><td>${num(x.c)}%</td><td>${num(x.q)}</td></tr>`).join('');
+  box.scrollTop=st;
+}
+function goMe(){
+  const box=$('simbox'),row=document.querySelector('#simtb tr.me');
+  if(row)box.scrollTop=row.offsetTop-box.clientHeight/2+row.offsetHeight/2;
+}
 function calc(){
   const days=n('hpd')>0?n('hrs')/n('hpd'):0;
   const hAvg=days>0?n('hdl')/days:0, sAvg=days>0?n('slv')/days:0;
@@ -131,6 +159,7 @@ function calc(){
   $('gnote').textContent=gn;
   const r=REF.filter(x=>x>amb).length+1;
   $('rank').textContent='Perkiraan ranking: #'+r+' dari '+(REF.length+1)+' (top '+Math.round(r/(REF.length+1)*100)+'%)';
+  renderSim(amb,hAvg,sAvg,csat*100,n('qa'),g,r);
   const fc=csat*100<n('tc'),fq=n('qa')<n('tq');
   $('flags').innerHTML=
     `<span class="f ${fc?'bad':'ok'}">Flag CSAT: ${tot===0?'–':fc?'Ya':'Tidak'}</span>`+
@@ -145,7 +174,8 @@ function setDefault(){
 }
 $('def').addEventListener('click',setDefault);
 document.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));
-calc();
+$('goMe').addEventListener('click',goMe);
+calc();goMe();
 </script>
 </body>
 </html>
